@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Riepilogo lotto · Ninfea Olbia</title>
+<style>
+*{box-sizing:border-box} body{font:16px/1.5 system-ui,sans-serif;background:#f2f5f3;color:#19352e;margin:0} main{max-width:76rem;margin:auto;padding:1.3rem} section{background:white;border:1px solid #cad9d2;border-radius:12px;padding:1rem;margin:1rem 0} h1,h2{line-height:1.2} label{display:block;margin:.7rem 0} input,select{font:inherit;max-width:100%} select{padding:.35rem} .scroll{overflow:auto} table{width:100%;border-collapse:collapse} th,td{padding:.5rem;text-align:left;border-bottom:1px solid #d5e0db} td{vertical-align:top} dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:.5rem} dt{color:#405e54} dd{font-weight:650;margin:0} a{color:#185347} #message{color:#405e54}
+</style>
+<main>
+<a href="./">Ninfea Olbia</a>
+<h1>Riepilogo lotto</h1>
+<label>Backup completo Ninfea Olbia <input id="backup" type="file" accept=".json,application/json"></label>
+<p id="message" role="status"></p>
+<label id="selector" hidden>Lotto <select id="lot"></select></label>
+<div id="report"></div>
+</main>
+<script>
+'use strict';
+const fields = document.getElementById.bind(document);
+const receiptKey = 'ninfea-olbia-records-v1';
+const stockKey = 'ninfea-olbia-stock-v3';
+const auroraPoints = new Set(['AURORA MARCONI', 'AURORA 147', 'AURORA SIDIS 147', 'AURORA MINZONI', 'AURORA DON MINZONI']);
+const number = new Intl.NumberFormat('it-IT', {maximumFractionDigits: 3});
+const kg = value => number.format(value) + ' kg';
+const day = value => value ? value.split('-').reverse().join('/') : '—';
+const sum = (rows, key) => rows.reduce((total, row) => total + (Number(row[key]) || 0), 0);
+const routeFor = client => auroraPoints.has(String(client ?? '').trim().toUpperCase().replace(/\s+/g, ' ')) ? 'Olbia → Alghero' : '—';
+
+function readArchive(receipts, stock) {
+  const cargo = JSON.parse(receipts ?? '[]');
+  const data = JSON.parse(stock ?? '{"orders":[],"moves":[]}');
+  if (!Array.isArray(cargo) || !Array.isArray(data?.orders) || !Array.isArray(data?.moves)) {
+    throw new Error('Il file deve contenere ricevimenti, ordini e movimenti.');
+  }
+  return {cargo, orders: data.orders, moves: data.moves, audit: Array.isArray(data.audit) ? data.audit : []};
+}
+
+function lotHistory(archive, receipt) {
+  const movements = archive.moves.filter(move => move.lotId === receipt.id);
+  const shipped = movements.filter(move => move.kind === 'spedizione');
+  const orders = archive.orders.filter(order => order.lotId === receipt.id)
+    .sort((a, b) => String(a.date ?? '').localeCompare(String(b.date ?? '')) || String(a.at ?? '').localeCompare(String(b.at ?? '')))
+    .map(order => {
+      const deliveries = shipped.filter(move => move.orderId === order.id);
+      const edits = archive.audit.filter(event => event.details?.id === order.id && event.action !== 'NUOVO ORDINE');
+      return {order, deliveries, edits, route: routeFor(order.client), kgShipped: sum(deliveries, 'qty')};
+    });
+  const upcoming = orders.reduce((total, row) => total + (row.order.cancelled ? 0 : Math.max(0, Number(row.order.qty) - row.kgShipped)), 0);
+  const exits = sum(movements.filter(move => ['spedizione', 'perdita', 'raccolta_mare'].includes(move.kind)), 'qty');
+  return {orders, shippedKg: sum(shipped, 'qty'), upcoming, remaining: Number(receipt.realWeight) - exits};
+}
+
+function node(tag, value) {
+  const item = document.createElement(tag);
+  if (value !== undefined) item.textContent = value;
+  return item;
+}
+
+function stats(container, values) {
+  const list = node('dl');
+  for (const [label, value] of values) {
+    const item = node('div');
+    item.append(node('dt', label), node('dd', value || '—'));
+    list.append(item);
+  }
+  container.append(list);
+}
+
+let archive;
+
+function render() {
+  const report = fields('report');
+  report.replaceChildren();
+  const receipt = archive.cargo[Number(fields('lot').value)];
+  if (!receipt) return;
+  const history = lotHistory(archive, receipt);
+  const receiving = node('section');
+  receiving.append(node('h2', 'Ricevimento'));
+  stats(receiving, [
+    ['Lotto', receipt.lot], ['Fornitore', receipt.supplier], ['Prodotto', receipt.goods],
+    ['Arrivo', [day(receipt.date), receipt.arrival].filter(Boolean).join(' · ')],
+    ['Documento', [receipt.ddtNumber, receipt.ddtDate && day(receipt.ddtDate)].filter(Boolean).join(' · ')],
+    ['Origine', receipt.faoZone], ['Provenienza', receipt.origin], ['Vettore in entrata', receipt.carrier],
+    ['Destinatario', receipt.recipient], ['Peso ordinato', receipt.orderWeight && kg(receipt.orderWeight)],
+    ['Peso ricevuto', receipt.realWeight && kg(receipt.realWeight)],
+    ['Controllo visivo', receipt.visual], ['Imballaggi', receipt.packaging],
+    ['Temperatura esterna', receipt.outsideTemp && receipt.outsideTemp + ' °C'],
+    ['Temperatura stabilimento', receipt.plantTemp && receipt.plantTemp + ' °C']
+  ]);
+  if (receipt.notes) receiving.append(node('p', receipt.notes));
+  const orderSection = node('section');
+  orderSection.append(node('h2', 'Ordini e spedizioni'));
+  stats(orderSection, [
+    ['Ordini collegati', String(history.orders.length)], ['Spedito', kg(history.shippedKg)],
+    ['Da spedire', kg(history.upcoming)], ['Giacenza fisica', kg(history.remaining)]
+  ]);
+  const scroll = node('div');
+  scroll.className = 'scroll';
+  const table = node('table');
+  const head = table.createTHead().insertRow();
+  for (const label of ['Ordine', 'Cliente', 'Data ordine', 'Tratta', 'Ordinato', 'Spedito', 'Movimenti e note']) {
+    const cell = node('th', label);
+    cell.scope = 'col';
+    head.append(cell);
+  }
+  const body = table.createTBody();
+  for (const {order, deliveries, edits, route, kgShipped} of history.orders) {
+    const tr = body.insertRow();
+    const activities = deliveries.map(move => [day(move.date), move.time, kg(move.qty)].filter(Boolean).join(' · '));
+    if (order.cancelled) activities.push('Annullato');
+    if (order.notes) activities.push(order.notes);
+    for (const edit of edits) {
+      const before = edit.details.previous ?? {};
+      const after = edit.details.updated ?? {};
+      const changes = [['qty','Kg'], ['date','Data'], ['number','Ordine'], ['client','Cliente'], ['bags','Colli'], ['notes','Note']]
+        .filter(([key]) => before[key] !== after[key])
+        .map(([key, label]) => label + ' ' + (before[key] || '—') + ' → ' + (after[key] || '—'));
+      const time = new Intl.DateTimeFormat('it-IT', {dateStyle:'short', timeStyle:'short', timeZone:'Europe/Rome'}).format(new Date(edit.at));
+      activities.push(time + ' · ' + edit.action + (changes.length ? ' · ' + changes.join(' · ') : ''));
+    }
+    for (const value of [order.number, order.client, day(order.date), route, kg(order.qty), kg(kgShipped)]) {
+      tr.append(node('td', value || '—'));
+    }
+    const detail = tr.insertCell();
+    for (const activity of activities.length ? activities : ['In attesa di spedizione']) detail.append(node('div', activity));
+  }
+  scroll.append(table);
+  orderSection.append(scroll);
+  const financial = node('section');
+  financial.append(node('h2','Costi, ricavi e margine'), node('p','Dati economici in attesa di collegamento con le schede di Ninfea Controllo Gestione.'));
+  report.append(receiving, orderSection, financial);
+}
+
+function show(next) {
+  archive = next;
+  const select = fields('lot');
+  select.replaceChildren();
+  next.cargo.forEach((receipt, index) => {
+    const option = node('option', [receipt.lot, day(receipt.date), receipt.supplier].filter(Boolean).join(' · '));
+    option.value = String(index);
+    select.append(option);
+  });
+  fields('selector').hidden = !next.cargo.length;
+  fields('message').textContent = next.cargo.length ? '' : 'Carica un backup completo per visualizzare i lotti.';
+  render();
+}
+
+fields('lot').addEventListener('change', render);
+fields('backup').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    const backup = JSON.parse(await file.text());
+    if (backup.app !== 'NINFEA SRL' || backup.backupVersion !== 1 || !backup.storage) {
+      throw new Error('Seleziona il file generato da «Salva backup completo».');
+    }
+    show(readArchive(backup.storage[receiptKey], backup.storage[stockKey]));
+  } catch (error) {
+    fields('message').textContent = error.message;
+  } finally {
+    event.target.value = '';
+  }
+});
+try {
+  show(readArchive(localStorage.getItem(receiptKey), localStorage.getItem(stockKey)));
+} catch {
+  fields('message').textContent = 'Carica un backup completo per visualizzare i lotti.';
+}
+</script>
+</html>
