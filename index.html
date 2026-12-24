@@ -215,7 +215,318 @@ input:not([type]),input[type="text"],input[type="search"],textarea,select{text-t
 <section class="card" id="stockModule"><h2>📦 Gestione giacenze e spedizioni</h2><p class="muted">La giacenza fisica usa il peso reale rilevato in stabilimento. Gli ordini riservano merce senza scaricarla; soltanto spedizioni e scarti confermati riducono la giacenza.</p>
 <div class="card" style="background:#f5fafc;border:1px solid #c9dde5;margin:12px 0"><h3>Inventario iniziale e rettifiche</h3><p class="help">Registra le quantità già presenti all’avvio, per lotto. Le correzioni successive restano nello storico e richiedono una motivazione.</p><div class="grid"><div class="field"><label>Operazione</label><select id="adjMode"><option value="iniziale">Carico iniziale</option><option value="rettifica">Rettifica quantità di un lotto</option></select></div><div class="field"><label>Destinazione del carico iniziale</label><select id="adjDest"><option value="commerciale">Pronte per la commercializzazione</option><option value="mare">In allevamento in mare</option></select></div><div class="field"><label>Lotto / identificativo del carico iniziale</label><input id="adjName" placeholder="Es. GIACENZA INIZIALE LOTTO A"></div><div class="field"><label>Lotto da rettificare</label><select id="adjLot"></select></div><div class="field"><label>Quantità in kg</label><input id="adjQty" type="number" step="0.001" min="0.001" inputmode="decimal"></div><div class="field"><label>Tipo rettifica</label><select id="adjSign"><option value="1">Aumenta la giacenza</option><option value="-1">Diminuisci la giacenza</option></select></div><div class="field"><label>Motivo / riferimento inventario</label><input id="adjReason" placeholder="Obbligatorio"></div></div><div class="actions"><button type="button" id="adjSave">Registra e aggiorna giacenza</button></div></div><div class="card" style="background:#f5fafc;border:1px solid #c9dde5;margin:12px 0"><h3>Raccolta da allevamento in mare</h3><p class="help">Registra il prelievo dal lotto in mare e il peso effettivo raccolto. Il prodotto entra nel commerciale solo dopo le verifiche richieste.</p><div class="grid"><div class="field"><label>Lotto in mare</label><select id="harvestLot"></select></div><div class="field"><label>Quantità scaricata dal lotto in mare (kg)</label><input id="harvestOut" type="number" min="0.001" step="0.001"></div><div class="field"><label>Peso reale raccolto (kg)</label><input id="harvestIn" type="number" min="0.001" step="0.001"></div><div class="field"><label>Nuovo lotto commerciale</label><input id="harvestName" placeholder="Lotto raccolta"></div><div class="field"><label>Riferimento controlli / documento</label><input id="harvestDoc" placeholder="Obbligatorio"></div></div><div class="actions"><button type="button" id="harvestSave">Conferma raccolta e carico commerciale</button></div></div><div class="stocktabs noprint"><button type="button" data-stocktab="overview" class="on">Giacenze</button><button type="button" data-stocktab="orders">Ordini</button><button type="button" data-stocktab="movements">Movimenti</button><button type="button" data-stocktab="ledger">Storico</button></div>
 <div class="stockview on" id="sv-overview"><div class="grid"><div class="stat"><span>Giacenza in mare (registrata)</span><strong id="stockSea">0 kg</strong></div><div class="stat"><span>Giacenza commerciale</span><strong id="stockTotal">0 kg</strong></div><div class="stat"><span>Uscite confermate</span><strong id="stockOut">0 kg</strong></div><div class="stat"><span>Perdite registrate</span><strong id="stockLoss">0 kg</strong></div><div class="stat"><span>Di cui ordinati / riservati</span><strong id="stockPending">0 kg</strong></div><div class="stat"><span>Disponibile per nuovi ordini</span><strong id="stockFree">0 kg</strong></div></div><h2 style="margin-top:20px">Giacenza per carico / lotto</h2><div id="stockLots" class="muted"></div><h2>Giacenza in allevamento in mare</h2><div id="stockSeaLots" class="muted"></div><p class="help">La giacenza è teorica, calcolata dai movimenti registrati. Per rilevare differenze fisiche serve una verifica inventariale.</p></div>
-<div class="stockview" id="sv-orders"><h2>Nuovo ordine / fattura</h2><div class="grid"><div class="field"><label>Numero fattura / ordine</label><input id="ordNumber" placeholder="Es. 1135"></div><div class="field"><label>Data documento</label><input id="ordDate" type="date"></div><div class="field"><label>Cliente / destinatario</label><input id="ordClient" placeholder="Es. Coromeu SRL"></div><div class="field"><label>Quantità ordinata (kg)</label><input id="ordQty" type="number" min="0" step="0.001" inputmode="decimal"></div><div class="field"><label>Colli / sacchi ordinati</label><input id="ordBags" type="number" min="0" step="1"></div><div class="field"><label>Carico / lotto da utilizzare</label><select id="ordLot"></select></div></div><div class="field" style="margin-top:10px"><label>Note</label><textarea id="ordNotes" placeholder="Riferimenti e indicazioni"></textarea></div><div class="actions"><button type="button" id="ordSave">Registra ordine e riserva</button><button type="button" id="ordNew" class="light">Nuovo ordine</button><span id="ordEditing" class="muted"></span></div><h2 style="margin-top:20px">Trasferisci quantità riservata tra ordini</h2><p class="help">La quantità trasferita riduce la prenotazione dell'ordine di origine e aumenta quella del destinatario. Nessuna uscita fisica. Le quantità già spedite non si possono trasferire.</p><div class="grid"><div class="field"><label>Ordine origine</label><select id="transferFrom"></select></div><div class="field"><label>Ordine destinazione (stesso lotto)</label><select id="transferTo"></select></div><div class="field"><label>Quantità da trasferire (kg)</label><input id="transferQty" type="number" min="0" step="0.001" inputmode="decimal"></div></div><button type="button" id="transferSave">Trasferisci prenotazione</button><h2 style="margin-top:20px">Ordini registrati</h2><div id="orderList"></div></div>
+<div class="stockview" id="sv-orders"><h2>Nuovo ordine / fattura</h2><div class="grid"><div class="field"><label>Numero fattura / ordine</label><input id="ordNumber" placeholder="Es. 1135"></div><div class="field"><label>Data documento</label><input id="ordDate" type="date"></div><div class="field"><label>Cliente / destinatario</label><input id="ordClient" placeholder="Es. Coromeu SRL"></div><div class="field"><label>Quantità ordinata (kg)</label><input id="ordQty" type="number" min="0" step="0.001" inputmode="decimal"></div><div class="field"><label>Colli / sacchi ordinati</label><input id="ordBags" type="number" min="0" step="1"></div><div class="field"><label>Carico / lotto da utilizzare</label><select id="ordLot"></select></div></div><div class="field" style="margin-top:10px"><label>Note</label><textarea id="ordNotes" placeholder="Riferimenti e indicazioni"></textarea></div><div class="actions"><button type="button" id="ordSave">Registra ordine e riserva</button><button type="button" id="ordNew" class="light">Nuovo ordine</button><span id="ordEditing" class="muted"></span></div><h2 style="margin-top:20px">Trasferisci quantità riservata tra ordini</h2><p class="help">La quantità trasferita riduce la prenotazione dell'ordine di origine e aumenta quella del destinatario. Nessuna uscita fisica. Le quantità già spedite non si possono trasferire.</p><div class="grid"><div class="field"><label>Ordine origine</label><select id="transferFrom"></select></div><div class="field"><label>Ordine destinazione (stesso lotto)</label><select id="transferTo"></select></div><div class="field"><label>Quantità da trasferire (kg)</label><input id="transferQty" type="number" min="0" step="0.001" inputmode="decimal"></div></div><button type="button" id="transferSave">Trasferisci prenotazione</button><h2 style="margin-top:20px">Ordini registrati</h2><div id="orderList"></div><details class="card" id="gestioneCosti">
+<summary>Controllo Gestione</summary>
+<label>Ordine <select id="cgOrder"></select></label>
+<div id="cgFields" class="grid"></div>
+<button type="button" id="cgSave">Salva costi dell’ordine</button>
+<button type="button" id="cgOpenCard">Scheda ordine</button>
+<dialog id="cgCard" aria-labelledby="cgCardTitle">
+  <header><h2 id="cgCardTitle">Scheda ordine</h2>
+  <form method="dialog"><button class="light" aria-label="Chiudi scheda">✕</button></form></header>
+  <p id="cgCardShipment"></p>
+  <div id="cgCardMetrics"></div>
+  <details><summary>📋 Dettaglio costi</summary><ul id="cgCardBreakdown"></ul></details>
+  <details><summary>🕘 Revisioni</summary><ul id="cgCardHistory"></ul></details>
+  <button type="button" id="cgPrint">📄 Stampa / PDF ordine</button>
+</dialog>
+<button type="button" id="cgTotal">Totale ordini</button>
+<button type="button" id="cgPrintTotal">Stampa / PDF totale ordini</button>
+<ul id="cgTotals"></ul>
+<p id="cgResult" role="status"></p>
+<ul id="cgBreakdown"></ul>
+<h3>Revisioni dell’ordine</h3>
+<ul id="cgHistory"></ul>
+</details>
+<style>
+#cgCard{box-sizing:border-box;width:min(92vw,660px);max-height:88vh;overflow:auto;border:1px solid #c9dde5;border-radius:20px;padding:20px;color:#15344a;background:#fff}
+#cgCard::backdrop{background:#102837a8}
+#cgCard header{display:flex;justify-content:space-between;align-items:start;gap:12px}
+#cgCard header h2{margin:0}
+#cgCardMetrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin:12px 0}
+#cgCardMetrics div{padding:12px;border-radius:12px;background:#eaf4f7}
+#cgCardMetrics strong{display:block;margin-top:4px}
+#cgCard details{margin:12px 0}
+</style>
+<script>
+(() => {
+  const panel = document.getElementById('gestioneCosti');
+  const select = document.getElementById('cgOrder');
+  const result = document.getElementById('cgResult');
+  const storageKey = 'ninfea-order-costs-v1';
+  const inputs = {};
+  const labels = {
+    kg: 'Chili effettivi', pallets: 'Pedane effettive',
+    sale: 'Prezzo di vendita (€/kg)', goods: 'Costo prodotto (€/kg)',
+    otherRate: 'Altri costi (€/kg)', otherTotal: 'Altri costi (€)', otherNote: 'Descrizione altri costi', status: 'Tipo di calcolo',
+    route: 'Rotta', internal: 'Vettore interno', transfer: 'Trasferimento interno (€/kg)',
+    first: 'Primo vettore', firstRate: 'Tariffa prima tratta', firstUnit: 'Unità prima tratta',
+    second: 'Secondo vettore', secondRate: 'Tariffa seconda tratta', secondUnit: 'Unità seconda tratta'
+  };
+  const choices = {
+    status: ['Stima', 'Consuntivo'],
+    route: ['Personalizzata', 'Milano–Colturano', 'Tivoli', 'Porto Viro'],
+    firstUnit: ['€/kg', '€/pedana'], secondUnit: ['€/kg', '€/pedana']
+  };
+  for (const [key, name] of Object.entries(labels)) {
+    const label = document.createElement('label');
+    const text = ['internal', 'first', 'second', 'otherNote'].includes(key);
+    const input = document.createElement(choices[key] ? 'select' : 'input');
+    if (choices[key]) choices[key].forEach(value => input.add(new Option(value)));
+    else if (!text) {
+      input.type = 'number';
+      input.min = '0';
+      input.step = key === 'pallets' ? '1' : 'any';
+    }
+    label.append(name, input);
+    document.getElementById('cgFields').append(label);
+    inputs[key] = input;
+  }
+  const read = key => JSON.parse(localStorage.getItem(key) || '{}');
+  const archive = () => read('ninfea-olbia-stock-v3');
+  function load() {
+    const id = select.value;
+    const shipped = (archive().moves || []).filter(move => move.orderId === id && move.kind === 'spedizione');
+    const saved = read(storageKey)[id];
+    for (const [key, input] of Object.entries(inputs)) {
+      input.value = saved?.[key] ?? choices[key]?.[0] ?? '';
+    }
+    if (!saved && shipped.length) inputs.kg.value = shipped.reduce((sum, move) => sum + Number(move.qty), 0);
+    renderHistory(saved?.history || []);
+    calculate();
+  }
+  function rows(target, lines) {
+    document.getElementById(target).replaceChildren(...lines.map(line => {
+      const row = document.createElement('li');
+      row.textContent = line;
+      return row;
+    }));
+  }
+  function renderHistory(history) {
+    rows('cgHistory', history.map(entry =>
+      new Date(entry.date).toLocaleString('it-IT') + ' · ' + entry.status + ' · ' + entry.summary));
+  }
+  function calculate() {
+    if (!select.value) {
+      result.textContent = 'Seleziona un ordine registrato.';
+      rows('cgBreakdown', []);
+      return [];
+    }
+    const value = key => inputs[key].value;
+    const rate = key => value(key) === '' ? null : Number(value(key));
+    const kg = rate('kg');
+    const pallets = rate('pallets');
+    const legs = ['first', 'second'].filter(key => key === 'first' || value(key) || value(key + 'Rate'));
+    const amounts = legs.map(key => {
+      const basis = value(key + 'Unit') === '€/pedana' ? pallets : kg;
+      const price = rate(key + 'Rate');
+      return price !== null && basis > 0 ? price * basis : null;
+    });
+    if (value('route') === 'Milano–Colturano' || value('internal') || value('transfer')) {
+      amounts.push(kg > 0 && rate('transfer') !== null ? kg * rate('transfer') : null);
+    }
+    if (['Milano–Colturano', 'Tivoli', 'Porto Viro'].includes(value('route')) && legs.length < 2) amounts.push(null);
+    const euros = amount => amount.toLocaleString('it-IT', {style:'currency', currency:'EUR'});
+    const total = amounts.reduce((sum, amount) => sum + (amount ?? 0), 0);
+    const partial = amounts.includes(null);
+    const revenue = kg > 0 && rate('sale') !== null ? kg * rate('sale') : null;
+    const goods = kg > 0 && rate('goods') !== null ? kg * rate('goods') : null;
+    const otherRate = kg > 0 ? kg * (rate('otherRate') ?? 0) : null;
+    const other = (otherRate ?? 0) + (rate('otherTotal') ?? 0);
+    const complete = !partial && revenue !== null && goods !== null;
+    const cost = total + (goods ?? 0) + other;
+    const amount = number => number === null ? 'da completare' : euros(number);
+    const lines = [
+      'Ricavo: ' + amount(revenue),
+      'Costo prodotto: ' + amount(goods),
+      ...legs.map((key, index) => (value(key) || (index === 0 ? 'Prima tratta' : 'Seconda tratta')) + ': ' + amount(amounts[index])),
+      ...(value('route') === 'Milano–Colturano' || value('internal') || value('transfer') ?
+        ['Trasferimento interno ' + value('internal') + ': ' + amount(amounts[legs.length])] : []),
+      'Altri costi' + (value('otherNote') ? ' · ' + value('otherNote') : '') + ': ' + euros(other),
+      'Costo totale' + (complete ? ': ' : ' parziale: ') + euros(cost)
+    ];
+    rows('cgBreakdown', lines);
+    result.textContent = 'Trasporto ' + (partial ? 'parziale ' : '') + euros(total)
+      + (kg > 0 ? ' · ' + (total / kg).toLocaleString('it-IT', {maximumFractionDigits:4}) + ' €/kg' : '')
+      + ' · Margine ' + (value('status') === 'Consuntivo' ? 'consuntivo' : 'stimato')
+      + ' ' + (complete ? euros(revenue - cost) : 'da completare');
+    if (complete && revenue > 0) {
+      result.append(' · ' + ((revenue - cost) / revenue).toLocaleString('it-IT', {style:'percent', maximumFractionDigits:2}));
+    }
+    return {lines, revenue, cost, complete, kg};
+  }
+  panel.addEventListener('toggle', () => {
+    if (!panel.open) return;
+    const previous = select.value;
+    select.replaceChildren(new Option('Seleziona', ''));
+    for (const order of archive().orders || []) {
+      select.add(new Option([order.number, order.client, order.date].join(' · '), order.id));
+    }
+    select.value = previous;
+    if (select.selectedIndex < 0) select.selectedIndex = 0;
+    load();
+  });
+  select.addEventListener('change', load);
+  panel.addEventListener('input', calculate);
+  inputs.route.addEventListener('change', () => {
+    const route = inputs.route.value;
+    if (route === 'Personalizzata') return;
+    const preset = {
+      'Milano–Colturano': ['Dani Transport', '', '€/kg', 'Med Sea Log Milano–Colturano', '0.303', '€/kg'],
+      'Tivoli': ['Lilliu Trasporti', '', '€/kg', 'Med Sea Log Tivoli', '', '€/kg'],
+      'Porto Viro': ['PFR', '200', '€/pedana', 'Vettore di Marco Lanza', '120', '€/pedana']
+    }[route];
+    ['first', 'firstRate', 'firstUnit', 'second', 'secondRate', 'secondUnit'].forEach((key, index) => {
+      inputs[key].value = preset[index];
+    });
+    inputs.internal.value = '';
+    inputs.transfer.value = '';
+    calculate();
+  });
+  document.getElementById('cgSave').addEventListener('click', () => {
+    if (!select.value) return;
+    if (Object.values(inputs).some(input => !input.checkValidity())) {
+      result.textContent = 'Controlla i valori inseriti.';
+      return;
+    }
+    try {
+      const saved = read(storageKey);
+      const previous = saved[select.value];
+      const values = Object.fromEntries(Object.entries(inputs).map(([key, input]) => [key, input.value]));
+      const calculation = calculate();
+      const history = previous?.history || [];
+      if (Object.entries(values).some(([key, value]) => value !== previous?.[key])) {
+        history.unshift({date: new Date().toISOString(), status: values.status,
+          summary: [...calculation.lines, result.textContent].join(' · '), values});
+      }
+      saved[select.value] = {...values, history, totals: {
+        revenue: calculation.revenue, cost: calculation.cost, complete: calculation.complete
+      }};
+      localStorage.setItem(storageKey, JSON.stringify(saved));
+      renderHistory(history);
+      result.append(' · Salvato');
+    } catch {
+      result.textContent = 'Salvataggio non riuscito.';
+    }
+  });
+  function totalLines() {
+    const saved = read(storageKey);
+    const orders = archive().orders || [];
+    const complete = orders.map(order => saved[order.id]?.totals).filter(total => total?.complete);
+    const revenue = complete.reduce((sum, total) => sum + total.revenue, 0);
+    const cost = complete.reduce((sum, total) => sum + total.cost, 0);
+    const euros = amount => amount.toLocaleString('it-IT', {style:'currency', currency:'EUR'});
+    const percent = revenue > 0 ? ((revenue - cost) / revenue).toLocaleString('it-IT', {
+      style:'percent', maximumFractionDigits:2
+    }) : '—';
+    return [
+      'Ordini registrati: ' + orders.length,
+      'Ordini inclusi nei totali economici: ' + complete.length,
+      'Ordini con calcolo da completare: ' + (orders.length - complete.length),
+      'Ricavi: ' + (complete.length ? euros(revenue) : '—'),
+      'Costi: ' + (complete.length ? euros(cost) : '—'),
+      'Margine complessivo: ' + (complete.length ? euros(revenue - cost) : '—') + ' · ' + percent
+    ];
+  }
+  function printReport(title, lines) {
+    const page = window.open('', '_blank');
+    if (!page) {
+      result.textContent = 'Consenti l’apertura della stampa per salvare il PDF.';
+      return;
+    }
+    const doc = page.document;
+    doc.documentElement.lang = 'it';
+    doc.title = title;
+    const style = doc.createElement('style');
+    style.textContent = `
+      @page { size: A4; margin: 16mm; }
+      * { box-sizing: border-box; }
+      body { margin: 0 auto; max-width: 178mm; color: #173642; font: 11pt/1.45 system-ui, sans-serif; }
+      header { border-top: 5px solid #18565c; border-bottom: 1px solid #abc1c3; padding: 14px 0 16px; }
+      .brand { color: #18565c; font-weight: 750; letter-spacing: .12em; font-size: 10pt; }
+      h1 { font-size: 23pt; line-height: 1.15; margin: 6px 0 0; overflow-wrap: anywhere; }
+      dl { margin: 18px 0; }
+      .item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 12px; padding: 9px 5px; border-bottom: 1px solid #d5e0e0; break-inside: avoid; }
+      dt, dd { overflow-wrap: anywhere; }
+      dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+      .key { font-weight: 750; border-bottom: 1px solid #518185; }
+      .standalone { grid-template-columns: 1fr; }
+      footer { color: #456269; font-size: 9pt; }
+    `;
+    doc.head.append(style);
+    const header = doc.createElement('header');
+    const brand = doc.createElement('div');
+    brand.className = 'brand';
+    brand.textContent = 'NINFEA OLBIA · CONTROLLO GESTIONE';
+    const heading = doc.createElement('h1');
+    heading.textContent = title.replace('Ninfea Olbia · ', '');
+    header.append(brand, heading);
+    const list = doc.createElement('dl');
+    for (const line of lines) {
+      const row = doc.createElement('div');
+      row.className = 'item';
+      if (/^(Ricav|Costo totale|Margine)/i.test(line)) row.classList.add('key');
+      const split = line.indexOf(': ');
+      const label = doc.createElement('dt');
+      const value = doc.createElement('dd');
+      label.textContent = split < 0 ? line : line.slice(0, split);
+      value.textContent = split < 0 ? '' : line.slice(split + 2);
+      if (split < 0) row.classList.add('standalone');
+      row.append(label, value);
+      list.append(row);
+    }
+    const footer = doc.createElement('footer');
+    footer.textContent = 'Riepilogo generato il ' + new Date().toLocaleDateString('it-IT');
+    doc.body.append(header, list, footer);
+    page.print();
+  }
+  document.getElementById('cgTotal').onclick = () => rows('cgTotals', totalLines());
+  document.getElementById('cgPrintTotal').onclick = () => printReport('Ninfea Olbia · Totale ordini', totalLines());
+  document.getElementById('cgOpenCard').onclick = () => {
+    if (!select.value) {
+      result.textContent = 'Seleziona un ordine registrato.';
+      return;
+    }
+    const report = calculate();
+    const card = document.getElementById('cgCard');
+    document.getElementById('cgCardTitle').textContent = select.selectedOptions[0].text;
+    document.getElementById('cgCardShipment').textContent =
+      (inputs.kg.value || '—') + ' kg · ' + (inputs.pallets.value || '—') + ' pedane · ' + inputs.status.value;
+    const euros = amount => amount.toLocaleString('it-IT', {style:'currency', currency:'EUR'});
+    const margin = report.revenue - report.cost;
+    const metrics = [
+      ['↗ Ricavo', report.revenue === null ? 'Da completare' : euros(report.revenue)],
+      ['↘ Costi', euros(report.cost) + (report.complete ? '' : ' · parziali')],
+      ['€ Margine', report.complete ? euros(margin) : 'Da completare'],
+      ['% Margine', report.complete && report.revenue > 0
+        ? (margin / report.revenue).toLocaleString('it-IT', {style:'percent', maximumFractionDigits:2}) : '—']
+    ];
+    document.getElementById('cgCardMetrics').replaceChildren(...metrics.map(([label, amount]) => {
+      const tile = document.createElement('div');
+      const value = document.createElement('strong');
+      value.textContent = amount;
+      tile.append(label, value);
+      return tile;
+    }));
+    rows('cgCardBreakdown', report.lines);
+    const history = read(storageKey)[select.value]?.history || [];
+    rows('cgCardHistory', history.length ? history.map(entry =>
+      new Date(entry.date).toLocaleString('it-IT') + ' · ' + entry.status + ' · ' + entry.summary)
+      : ['Nessuna revisione salvata']);
+    card.showModal();
+  };
+  document.getElementById('cgPrint').onclick = () => {
+    if (!select.value) return;
+    const report = calculate();
+    printReport('Ninfea Olbia · ' + select.selectedOptions[0].text, [
+      'Chili effettivi: ' + (inputs.kg.value || 'da completare'),
+      'Pedane effettive: ' + (inputs.pallets.value || 'da completare'),
+      ...report.lines, result.textContent
+    ]);
+  };
+})();
+</script></div>
 <div class="stockview" id="sv-movements"><h2>Conferma spedizione / uscita</h2><p class="muted">Registra i chili effettivamente caricati. Una fattura può essere evasa con più spedizioni, anche in giorni diversi.</p><div class="grid"><div class="field"><label>Ordine da evadere</label><select id="shipOrder"></select></div><div class="field"><label>Data spedizione</label><input type="date" id="shipDate"></div><div class="field"><label>Ora partenza</label><div class="actions"><input type="time" id="shipTime"><button class="small light" type="button" data-now="shipTime">Adesso</button></div></div><div class="field"><label>Chili effettivamente caricati</label><input id="shipQty" type="number" min="0" step="0.001" inputmode="decimal"></div><div class="field"><label>Colli effettivi</label><input id="shipBags" type="number" min="0" step="1"></div><div class="field"><label>Operatore</label><input id="shipOperator" readonly></div></div><div class="actions" style="margin-top:12px"><button id="shipSave" type="button">Conferma uscita e scarica stock</button></div><div class="line"></div><h2>Perdita / mortalità / scarto</h2><p class="muted">Le perdite riducono la giacenza solo dopo conferma. Allega un documento giustificativo quando disponibile. Verifica separatamente gli obblighi documentali applicabili.</p><div class="grid"><div class="field"><label>Carico / lotto</label><select id="lossLot"></select></div><div class="field"><label>Data</label><input type="date" id="lossDate"></div><div class="field"><label>Quantità perdita (kg)</label><input type="number" min="0" step="0.001" id="lossQty"></div><div class="field"><label>Causale</label><select id="lossReason"><option>Mortalità</option><option>Scarto</option><option>Altro</option></select></div></div><div class="field" style="margin-top:10px"><label>Riferimento documento / verbale</label><input id="lossDoc" placeholder="Numero documento"></div><div class="field" style="margin-top:10px"><label>Foto / PDF documento giustificativo</label><input type="file" id="lossFile" accept="image/*,.pdf,application/pdf"><p class="help">Il documento è incluso nell'esportazione di backup. Evita file molto grandi: l'archivio attuale è locale.</p></div><div class="field"><label>Note</label><textarea id="lossNotes"></textarea></div><div class="actions"><button id="lossSave" type="button" class="danger">Registra perdita e scarica stock</button></div></div>
 <div class="stockview" id="sv-ledger"><h2>Storico movimenti</h2><div class="actions"><button id="stockBackup" class="light" type="button">Esporta archivio completo JSON</button><button id="stockCSV" class="light" type="button">Esporta movimenti CSV</button></div><p class="help">Backup da conservare sul Mac. Le registrazioni non sono sincronizzate automaticamente tra dispositivi.</p><div id="stockLedger"></div></div>
 </section>
@@ -548,7 +859,7 @@ document.querySelectorAll('[data-go]').forEach(btn=>btn.addEventListener('click'
 showHome();
 window.addEventListener('storage',render);render();
 })();
-</script><script>(function(){'use strict';const archive=document.getElementById('history')?.closest('.card');if(!archive)return;const keys=['ninfea-olbia-records-v1','ninfea-olbia-stock-v3'];const bar=document.createElement('div');bar.className='actions noprint';bar.style.marginTop='12px';const b=document.createElement('button');b.type='button';b.className='light small';b.textContent='⬇ Salva backup completo';const r=document.createElement('button');r.type='button';r.className='light small';r.textContent='⬆ Ripristina backup';const file=document.createElement('input');file.type='file';file.accept='.json,application/json';file.hidden=true;bar.append(b,r,file);archive.append(bar);b.onclick=()=>{try{const data={app:'NINFEA SRL',backupVersion:1,createdAt:new Date().toISOString(),storage:{}};for(const k of keys)data.storage[k]=localStorage.getItem(k);const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='NINFEA_backup_'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}catch(e){alert('Backup non riuscito: '+e.message)}};r.onclick=()=>{file.value='';file.click()};file.onchange=async()=>{if(!file.files?.[0])return;try{if(file.files[0].size>20*1024*1024)throw Error('File troppo grande');const d=JSON.parse(await file.files[0].text());if(d.app!=='NINFEA SRL'||d.backupVersion!==1||!d.storage)throw Error('File non valido');for(const k of keys){const v=d.storage[k];if(v!==null&&typeof v!=='string')throw Error('Dati non validi');if(v!==null){const x=JSON.parse(v);if(k===keys[0]&&!Array.isArray(x))throw Error('Ricevimenti non validi');if(k===keys[1]&&(!Array.isArray(x.orders)||!Array.isArray(x.moves)))throw Error('Movimenti non validi')}}if(!confirm('Ripristinare il backup? Sostituirà tutti i dati locali attuali.'))return;if(prompt('Scrivi RIPRISTINA per confermare:')!=='RIPRISTINA')return;const old=Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)]));try{for(const k of keys){if(d.storage[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,d.storage[k])}}catch(e){for(const k of keys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,old[k])}catch(_){}}throw e}alert('Backup ripristinato. La pagina verrà ricaricata.');location.reload()}catch(e){alert('Ripristino annullato: '+e.message)}}})();</script>
+</script><script>(function(){'use strict';const archive=document.getElementById('history')?.closest('.card');if(!archive)return;const keys=['ninfea-olbia-records-v1','ninfea-olbia-stock-v3','ninfea-order-costs-v1'];const bar=document.createElement('div');bar.className='actions noprint';bar.style.marginTop='12px';const b=document.createElement('button');b.type='button';b.className='light small';b.textContent='⬇ Salva backup completo';const r=document.createElement('button');r.type='button';r.className='light small';r.textContent='⬆ Ripristina backup';const file=document.createElement('input');file.type='file';file.accept='.json,application/json';file.hidden=true;bar.append(b,r,file);archive.append(bar);b.onclick=()=>{try{const data={app:'NINFEA SRL',backupVersion:1,createdAt:new Date().toISOString(),storage:{}};for(const k of keys)data.storage[k]=localStorage.getItem(k);const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='NINFEA_backup_'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}catch(e){alert('Backup non riuscito: '+e.message)}};r.onclick=()=>{file.value='';file.click()};file.onchange=async()=>{if(!file.files?.[0])return;try{if(file.files[0].size>20*1024*1024)throw Error('File troppo grande');const d=JSON.parse(await file.files[0].text());if(d.app!=='NINFEA SRL'||d.backupVersion!==1||!d.storage)throw Error('File non valido');for(const k of keys){const v=d.storage[k];if(v!==null&&typeof v!=='string')throw Error('Dati non validi');if(v!==null){const x=JSON.parse(v);if(k===keys[0]&&!Array.isArray(x))throw Error('Ricevimenti non validi');if(k===keys[1]&&(!Array.isArray(x.orders)||!Array.isArray(x.moves)))throw Error('Movimenti non validi')}}if(!confirm('Ripristinare il backup? Sostituirà tutti i dati locali attuali.'))return;if(prompt('Scrivi RIPRISTINA per confermare:')!=='RIPRISTINA')return;const old=Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)]));try{for(const k of keys){if(d.storage[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,d.storage[k])}}catch(e){for(const k of keys){try{if(old[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,old[k])}catch(_){}}throw e}alert('Backup ripristinato. La pagina verrà ricaricata.');location.reload()}catch(e){alert('Ripristino annullato: '+e.message)}}})();</script>
 <style>
 /* Navigazione compatta delle sezioni di magazzino */
 #ninfeaStockMenu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0 18px}
@@ -637,3 +948,4 @@ document.getElementById('goHome')?.addEventListener('click',()=>document.body.cl
 module.classList.add('v18Clean');
 })();
 </script></body></html>
+
